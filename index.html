@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscador de Pokemones</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-6 flex flex-col items-center min-h-screen">
+
+    <!-- Contenedor principal de la aplicación -->
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-4xl">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-2">Buscador de Pokemones</h1>
+        <p class="text-center text-gray-600 mb-8">
+            Busca y explora información detallada sobre tus Pokemones favoritos.
+        </p>
+
+        <!-- Contenedor de filtros -->
+        <div id="filterContainer">
+            <div class="bg-gray-50 p-6 rounded-2xl mb-8">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">Filtrar Pokemones</h2>
+                <form id="filterForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <label for="filterType" class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
+                        <select id="filterType" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 capitalize">
+                            <option value="">-- Todos los tipos --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="filterHp" class="block text-sm font-medium text-gray-700 mb-1">HP Mínimo</label>
+                        <input type="number" id="filterHp" min="0" placeholder="Ej: 50" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="filterAttack" class="block text-sm font-medium text-gray-700 mb-1">Ataque Mínimo</label>
+                        <input type="number" id="filterAttack" min="0" placeholder="Ej: 50" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="filterDefense" class="block text-sm font-medium text-gray-700 mb-1">Defensa Mínima</label>
+                        <input type="number" id="filterDefense" min="0" placeholder="Ej: 50" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="md:col-span-2 lg:col-span-4 flex justify-end">
+                        <button type="submit" class="bg-blue-500 text-white font-semibold py-2 px-6 rounded-xl hover:bg-blue-600 transition-colors duration-200">
+                            Aplicar Filtros
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Resultados de la búsqueda filtrada -->
+            <div id="filteredResults" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mb-8"></div>
+        </div>
+
+        <!-- Sección de resultados del detalle del Pokemon -->
+        <div id="detailsContainer" class="hidden">
+            <button id="backButton" class="mb-4 text-blue-500 font-semibold hover:underline">
+                &larr; Volver al inicio
+            </button>
+
+            <div id="loading" class="text-center text-gray-500 hidden">
+                <div class="animate-spin inline-block w-8 h-8 border-4 border-t-4 border-gray-200 rounded-full border-t-blue-500"></div>
+                <p class="mt-2">Cargando...</p>
+            </div>
+
+            <!-- Información del Pokemon -->
+            <div id="pokemonInfo" class="flex flex-col md:flex-row items-center gap-6 hidden">
+                <div class="w-48 h-48 bg-gray-200 rounded-full flex items-center justify-center overflow-hidden shadow-md">
+                    <img id="pokemonImage" src="" alt="Pokemon Image" class="w-full h-full object-cover">
+                </div>
+                <div class="flex-grow text-center md:text-left">
+                    <h2 class="text-3xl font-bold text-gray-800 capitalize" id="pokemonNameDisplay"></h2>
+                    <p class="text-gray-600 mt-2" id="pokemonId"></p>
+                    <div class="flex flex-wrap gap-2 mt-2 justify-center md:justify-start" id="pokemonTypes"></div>
+                    <div class="mt-4">
+                        <h3 class="font-semibold text-gray-700">Habilidades:</h3>
+                        <ul id="pokemonAbilities" class="list-disc list-inside text-gray-600"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de estadísticas -->
+            <div id="statsTable" class="mt-8 hidden">
+                <h3 class="text-2xl font-semibold text-gray-800 text-center md:text-left mb-4">Estadísticas Base</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left table-auto border-collapse">
+                        <thead class="bg-gray-200 rounded-xl">
+                            <tr>
+                                <th class="p-3 text-sm font-medium text-gray-700 rounded-tl-xl">Estadística</th>
+                                <th class="p-3 text-sm font-medium text-gray-700">Valor</th>
+                                <th class="p-3 text-sm font-medium text-gray-700 rounded-tr-xl">Gráfico</th>
+                            </tr>
+                        </thead>
+                        <tbody id="statsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pokemones relacionados -->
+            <div id="relatedPokemonSection" class="mt-12 hidden">
+                <h3 class="text-2xl font-semibold text-gray-800 text-center mb-6">Pokemones Relacionados</h3>
+                <div id="relatedPokemonGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4"></div>
+            </div>
+        </div>
+
+        <!-- Mensaje de error o info -->
+        <div id="message" class="mt-4 text-center hidden"></div>
+    </div>
+
+    <script>
+        // === ELEMENTOS DEL DOM ===
+        const filterContainer = document.getElementById('filterContainer');
+        const detailsContainer = document.getElementById('detailsContainer');
+        const backButton = document.getElementById('backButton');
+        const filterForm = document.getElementById('filterForm');
+        const filterTypeSelect = document.getElementById('filterType');
+        const filteredResultsDiv = document.getElementById('filteredResults');
+        const loadingDiv = document.getElementById('loading');
+        const pokemonInfoDiv = document.getElementById('pokemonInfo');
+        const pokemonImage = document.getElementById('pokemonImage');
+        const pokemonNameDisplay = document.getElementById('pokemonNameDisplay');
+        const pokemonId = document.getElementById('pokemonId');
+        const pokemonTypesDiv = document.getElementById('pokemonTypes');
+        const pokemonAbilities = document.getElementById('pokemonAbilities');
+        const statsTable = document.getElementById('statsTable');
+        const statsBody = document.getElementById('statsBody');
+        const relatedPokemonSection = document.getElementById('relatedPokemonSection');
+        const relatedPokemonGrid = document.getElementById('relatedPokemonGrid');
+        const messageDiv = document.getElementById('message');
+
+        // === VARIABLES GLOBALES ===
+        let allPokemonData = []; // Almacena la lista de todos los Pokémon
+        const pokemonCache = {}; // Cache para los datos detallados de cada Pokémon
+
+        // Muestra un mensaje en la interfaz
+        function showMessage(text, type = 'info') {
+            messageDiv.textContent = text;
+            messageDiv.className = `mt-4 text-center p-3 rounded-xl text-white ${type === 'error' ? 'bg-red-500' : 'bg-blue-500'} block`;
+            messageDiv.style.display = 'block';
+        }
+
+        // Limpia la interfaz para una nueva búsqueda
+        function clearDetails() {
+            pokemonInfoDiv.classList.add('hidden');
+            statsTable.classList.add('hidden');
+            relatedPokemonSection.classList.add('hidden');
+            statsBody.innerHTML = '';
+            pokemonTypesDiv.innerHTML = '';
+            pokemonAbilities.innerHTML = '';
+        }
+
+        // Obtiene el color para el tipo de Pokémon
+        function getTypeColor(type) {
+            switch (type) {
+                case 'normal': return '#A8A77A';
+                case 'fire': return '#EE8130';
+                case 'water': return '#6390F0';
+                case 'electric': return '#F7D02C';
+                case 'grass': return '#7AC74C';
+                case 'ice': return '#96D9D6';
+                case 'fighting': return '#C22E28';
+                case 'poison': return '#A33EA1';
+                case 'ground': return '#E2BF65';
+                case 'flying': return '#A98FF3';
+                case 'psychic': return '#F95587';
+                case 'bug': return '#A6B91A';
+                case 'rock': return '#B6A136';
+                case 'ghost': return '#735797';
+                case 'dragon': return '#6F35FC';
+                case 'steel': return '#B7B7CE';
+                case 'dark': return '#705746';
+                case 'fairy': return '#D685AD';
+                default: return '#777777';
+            }
+        }
+
+        // Renderiza los datos de un Pokémon individual
+        async function renderPokemonData(data) {
+            loadingDiv.classList.add('hidden');
+            pokemonInfoDiv.classList.remove('hidden');
+            statsTable.classList.remove('hidden');
+            relatedPokemonSection.classList.remove('hidden');
+            
+            filterContainer.classList.add('hidden');
+            detailsContainer.classList.remove('hidden');
+
+            pokemonNameDisplay.textContent = data.name;
+            pokemonId.textContent = `#${data.id}`;
+            pokemonImage.src = data.sprites.front_default || '';
+
+            // Renderiza los tipos
+            pokemonTypesDiv.innerHTML = '';
+            data.types.forEach(typeInfo => {
+                const typeSpan = document.createElement('span');
+                typeSpan.textContent = typeInfo.type.name.toUpperCase();
+                typeSpan.className = 'px-3 py-1 rounded-full text-xs font-semibold text-white capitalize shadow-sm';
+                typeSpan.style.backgroundColor = getTypeColor(typeInfo.type.name);
+                pokemonTypesDiv.appendChild(typeSpan);
+            });
+
+            // Renderiza las habilidades
+            pokemonAbilities.innerHTML = '';
+            data.abilities.forEach(abilityInfo => {
+                const abilityItem = document.createElement('li');
+                abilityItem.textContent = abilityInfo.ability.name.replace(/-/g, ' ');
+                abilityItem.className = 'capitalize';
+                pokemonAbilities.appendChild(abilityItem);
+            });
+
+            // Renderiza las estadísticas
+            statsBody.innerHTML = '';
+            data.stats.forEach(statInfo => {
+                const statRow = document.createElement('tr');
+                const statName = statInfo.stat.name.replace(/-/g, ' ');
+                const statValue = statInfo.base_stat;
+
+                statRow.innerHTML = `
+                    <td class="p-3 border-t border-gray-200 capitalize text-sm text-gray-700">${statName}</td>
+                    <td class="p-3 border-t border-gray-200 text-sm text-gray-700">${statValue}</td>
+                    <td class="p-3 border-t border-gray-200">
+                        <div class="relative w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-blue-500 h-2 rounded-full" style="width: ${Math.min(statValue, 100)}%;"></div>
+                        </div>
+                    </td>
+                `;
+                statsBody.appendChild(statRow);
+            });
+
+            // Renderiza Pokemones relacionados
+            await renderRelatedPokemon(data.types[0].type.name, data.name);
+        }
+
+        // Obtiene la lista de tipos de Pokémon de la API
+        async function fetchTypes() {
+            try {
+                const response = await fetch('https://pokeapi.co/api/v2/type');
+                const data = await response.json();
+                data.results.forEach(type => {
+                    const option = document.createElement('option');
+                    option.value = type.name;
+                    option.textContent = type.name.charAt(0).toUpperCase() + type.name.slice(1);
+                    filterTypeSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error fetching types:', error);
+            }
+        }
+
+        // Obtiene la lista de todos los Pokémon
+        async function fetchAllPokemon() {
+            showMessage('Cargando la lista de Pokemones...', 'info');
+            try {
+                const response = await fetch('https://pokeapi.co/api/v2/pokemon?limit=10000'); // Un límite alto para obtener la mayoría de los Pokémon
+                const data = await response.json();
+                allPokemonData = data.results;
+                showMessage('Lista de Pokemones cargada. ¡Aplica los filtros!', 'info');
+                applyFilters(); // Muestra todos los Pokémon por defecto
+            } catch (error) {
+                showMessage('Error al cargar la lista de Pokemones.', 'error');
+                console.error('Error fetching all pokemon:', error);
+            }
+        }
+        
+        // Aplica los filtros y renderiza los resultados
+        async function applyFilters() {
+            clearDetails();
+            filteredResultsDiv.innerHTML = '';
+            
+            filterContainer.classList.remove('hidden');
+            detailsContainer.classList.add('hidden');
+            loadingDiv.classList.remove('hidden');
+            
+            const selectedType = filterTypeSelect.value;
+            const minHp = parseInt(document.getElementById('filterHp').value) || 0;
+            const minAttack = parseInt(document.getElementById('filterAttack').value) || 0;
+            const minDefense = parseInt(document.getElementById('filterDefense').value) || 0;
+
+            const filteredPokemon = [];
+            
+            // Si no hay filtros, muestra todos los Pokémon
+            if (!selectedType && minHp === 0 && minAttack === 0 && minDefense === 0) {
+                // Obtiene los detalles de los primeros 100 Pokémon para una carga más rápida
+                const initialLoadPromises = allPokemonData.slice(0, 100).map(p => getPokemonDetails(p.name));
+                const detailedPokemon = await Promise.all(initialLoadPromises);
+                filteredPokemon.push(...detailedPokemon.filter(p => p !== null));
+            } else {
+                const filterPromises = allPokemonData.map(async pokemon => {
+                    const details = await getPokemonDetails(pokemon.name);
+                    if (!details) return;
+                    
+                    const matchesType = !selectedType || details.types.some(t => t.type.name === selectedType);
+                    const matchesHp = details.stats.find(s => s.stat.name === 'hp').base_stat >= minHp;
+                    const matchesAttack = details.stats.find(s => s.stat.name === 'attack').base_stat >= minAttack;
+                    const matchesDefense = details.stats.find(s => s.stat.name === 'defense').base_stat >= minDefense;
+    
+                    if (matchesType && matchesHp && matchesAttack && matchesDefense) {
+                        filteredPokemon.push(details);
+                    }
+                });
+                await Promise.all(filterPromises);
+            }
+            
+            loadingDiv.classList.add('hidden');
+            if (filteredPokemon.length === 0) {
+                showMessage('No se encontraron Pokemones con esos criterios.', 'info');
+                return;
+            }
+
+            filteredResultsDiv.innerHTML = ''; // Limpia los resultados existentes
+            filteredPokemon.forEach(pokemon => {
+                const pokemonCard = document.createElement('div');
+                pokemonCard.className = 'bg-gray-100 p-4 rounded-xl flex flex-col items-center cursor-pointer hover:bg-gray-200 transition-colors duration-200 shadow-sm';
+                pokemonCard.innerHTML = `
+                    <img src="${pokemon.sprites.front_default}" alt="${pokemon.name}" class="w-24 h-24 mb-2">
+                    <p class="text-sm font-semibold capitalize">${pokemon.name}</p>
+                `;
+                pokemonCard.addEventListener('click', () => renderPokemonData(pokemon));
+                filteredResultsDiv.appendChild(pokemonCard);
+            });
+            showMessage(`Se encontraron ${filteredPokemon.length} Pokemones.`, 'info');
+        }
+
+        // Obtiene los detalles de un Pokémon y los guarda en caché
+        async function getPokemonDetails(name) {
+            if (pokemonCache[name]) {
+                return pokemonCache[name];
+            }
+            try {
+                const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${name}`);
+                if (!response.ok) return null;
+                const data = await response.json();
+                pokemonCache[name] = data;
+                return data;
+            } catch (error) {
+                console.error(`Error fetching details for ${name}:`, error);
+                return null;
+            }
+        }
+
+        // Renderiza 5 Pokemones relacionados
+        async function renderRelatedPokemon(type, currentPokemonName) {
+            relatedPokemonGrid.innerHTML = '';
+            relatedPokemonSection.classList.add('hidden');
+            try {
+                const response = await fetch(`https://pokeapi.co/api/v2/type/${type}`);
+                if (!response.ok) return;
+                const data = await response.json();
+                
+                const pokemonList = data.pokemon
+                    .map(p => p.pokemon)
+                    .filter(p => p.name !== currentPokemonName);
+
+                if (pokemonList.length === 0) return;
+
+                const shuffled = pokemonList.sort(() => 0.5 - Math.random());
+                const selected = shuffled.slice(0, 5);
+
+                const relatedPokemonPromises = selected.map(async p => {
+                    const details = await getPokemonDetails(p.name);
+                    if (!details) return null;
+                    const card = document.createElement('div');
+                    card.className = 'bg-gray-100 p-4 rounded-xl flex flex-col items-center cursor-pointer hover:bg-gray-200 transition-colors duration-200 shadow-sm';
+                    card.innerHTML = `
+                        <img src="${details.sprites.front_default}" alt="${details.name}" class="w-24 h-24 mb-2">
+                        <p class="text-sm font-semibold capitalize">${details.name}</p>
+                    `;
+                    card.addEventListener('click', () => renderPokemonData(details));
+                    relatedPokemonGrid.appendChild(card);
+                });
+
+                await Promise.all(relatedPokemonPromises);
+                relatedPokemonSection.classList.remove('hidden');
+
+            } catch (error) {
+                console.error('Error fetching related pokemon:', error);
+            }
+        }
+
+        // === EVENT LISTENERS ===
+        backButton.addEventListener('click', () => {
+            applyFilters();
+        });
+
+        filterForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            applyFilters();
+        });
+        
+        // === INICIALIZACIÓN ===
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchTypes();
+            fetchAllPokemon();
+        });
+    </script>
+</body>
+</html>
